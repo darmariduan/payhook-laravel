@@ -6,6 +6,7 @@ use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Carbon;
+use PayHook\Laravel\Data\ConnectCode;
 use PayHook\Laravel\Data\Heartbeat;
 use PayHook\Laravel\Support\Signature;
 use PayHook\Laravel\Support\UniqueAmount;
@@ -51,6 +52,30 @@ class PayHookManager
             'X-Payhook-Nonce' => bin2hex(random_bytes(16)),
             'X-Payhook-Signature' => 'sha256=' . Signature::compute($secret, $ts, $rawBody),
         ];
+    }
+
+    /**
+     * Kode penghubung untuk endpoint bawaan, berdasarkan config/payhook.php. Untuk aplikasi
+     * multi-tenant dengan token per toko, buat sendiri `new ConnectCode(...)`.
+     */
+    public function connectCode(?string $name = null): ConnectCode
+    {
+        $heartbeat = (array) ($this->config['heartbeat'] ?? []);
+        $auth = strtolower((string) ($this->config['auth'] ?? 'bearer'));
+        // Heartbeat selalu Bearer: tanpa token yang cocok, server akan menolaknya
+        $heartbeatToken = ($heartbeat['token'] ?? null) ?: ($this->config['token'] ?? null);
+
+        return new ConnectCode(
+            name: $name ?? (string) config('app.name', 'Laravel'),
+            webhookUrl: route('payhook.webhook'),
+            token: $this->config['token'] ?? null,
+            secret: $this->config['secret'] ?? null,
+            heartbeatUrl: $heartbeatToken ? route('payhook.heartbeat') : null,
+            heartbeatToken: ($auth === 'bearer' && empty($heartbeat['token'])) ? null : $heartbeatToken,
+            heartbeatSecret: $heartbeat['secret'] ?? null,
+            auth: $auth,
+            apiKeyHeader: (string) ($this->config['api_key_header'] ?? 'X-API-Key'),
+        );
     }
 
     public function recordHeartbeat(Heartbeat $heartbeat): void

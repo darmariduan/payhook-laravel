@@ -5,6 +5,7 @@ namespace PayHook\Laravel;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
+use PayHook\Laravel\Console\ConnectCommand;
 use PayHook\Laravel\Http\Middleware\VerifyPayHookRequest;
 use PayHook\Laravel\Support\CacheReplayGuard;
 use PayHook\Laravel\Support\ReplayGuard;
@@ -30,6 +31,7 @@ class PayHookServiceProvider extends ServiceProvider
         $this->app->make(Router::class)->aliasMiddleware('payhook.verify', VerifyPayHookRequest::class);
 
         if ($this->app->runningInConsole()) {
+            $this->commands([ConnectCommand::class]);
             $this->publishes([
                 __DIR__ . '/../config/payhook.php' => $this->app->configPath('payhook.php'),
             ], 'payhook-config');
