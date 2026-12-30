@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.0 - 2026-12-30
+
+- QR penghubung PayHook Connect (PayHook v1.12+): `PayHook::connectCode()`, `ConnectCode::toSvg()`, `ConnectCode::toJson()`, dan `php artisan payhook:connect`.
+- Pembuatan QR membutuhkan `bacon/bacon-qr-code` (opsional, tidak dipasang otomatis).
+- Sepenuhnya kompatibel: tidak ada perubahan pada webhook, heartbeat, atau konfigurasi.
+
 ## v1.1.0 - 2026-11-05
 
 - `PaymentEvent::$currency`: kode ISO 4217 dari field `currency` (PayHook v1.10+). Payload lama tanpa field ini dianggap `"IDR"`.

@@ -18,6 +18,7 @@ Event::listen(function (PaymentReceived $e) {
 - **Idempotensi**: listener dipanggil **sekali per `event_id`** walaupun PayHook mengirim ulang (retry)
 - Tombol **Test Webhook** di aplikasi dibalas `200` tanpa memicu event (tidak bisa menandai invoice lunas)
 - Event: `PaymentReceived` (uang masuk), `PaymentSent` (uang keluar), `HeartbeatReceived`
+- **QR penghubung**: HP terhubung dengan sekali pindai, tanpa mengetik URL, token, dan secret
 - Pemantauan perangkat: `PayHook::isOnline($deviceId)`
 - Helper nominal unik: `PayHook::uniqueAmount(100000, fn ($a) => ...)` menghasilkan misalnya `100347`
 
@@ -46,8 +47,48 @@ Lalu di aplikasi PayHook isi URL webhook:
 https://domain-anda.com/payhook/webhook
 ```
 
+Atau hubungkan tanpa mengetik lewat [QR penghubung](#hubungkan-lewat-qr) (PayHook v1.12+).
+
 > Bila aplikasi Anda berjalan di beberapa server, set `PAYHOOK_CACHE_STORE=redis` (atau `database`)
 > agar pencegahan duplikat dan replay berlaku di semua server.
+
+## Hubungkan lewat QR
+
+Isi dulu `PAYHOOK_TOKEN` dan `PAYHOOK_SECRET` dengan nilai acak buatan Anda, lalu:
+
+```bash
+composer require bacon/bacon-qr-code   # pembuat QR
+php artisan payhook:connect
+```
+
+Di aplikasi PayHook v1.12+: **Webhook → Hubungkan lewat QR**, lalu pindai. Webhook dan heartbeat terisi sekaligus.
+
+Untuk menampilkannya di halaman admin Anda:
+
+```php
+$code = PayHook::connectCode('Toko Saya');
+
+$code->toSvg();   // QR, tampilkan dengan {!! !!}
+$code->toJson();  // teks yang sama untuk ditempel di aplikasi (bila panel dibuka di HP yang sama)
+```
+
+Aplikasi multi-tenant dengan token per toko membuat kodenya sendiri:
+
+```php
+use PayHook\Laravel\Data\ConnectCode;
+
+$code = new ConnectCode(
+    name: $store->name,
+    webhookUrl: route('stores.payhook.webhook', $store),
+    token: $token,
+    secret: $secret,
+    heartbeatUrl: route('stores.payhook.heartbeat', $store),
+);
+```
+
+> QR ini memuat token dan secret. Tampilkan hanya kepada pemilik akun, sebaiknya sekali saat token dibuat,
+> dan jangan membuatnya lewat layanan QR pihak ketiga. Formatnya dijelaskan di
+> [payhook.freehost.id](https://payhook.freehost.id/#connect).
 
 ## Menangani pembayaran
 
